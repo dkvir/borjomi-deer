@@ -11,19 +11,29 @@ import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { BrightnessContrastShader } from 'three/examples/jsm/shaders/BrightnessContrastShader.js'
 import {Water} from 'three/examples/jsm/objects/Water2.js';
 
+import vertexShader from '../shaders/vertex.glsl'
+import splashshader1 from '../shaders/splash1.glsl'
+import splashshader2 from '../shaders/splash2.glsl'
+
+
+
 //variables
 let scene,camera,renderer,composer,controls,mixer,watergeo,mesh,particleGeometry;
 let manager = new THREE.LoadingManager;
 let sceneloader = new GLTFLoader(manager);
 let textureLoader = new THREE.TextureLoader();
 let cameraanim = [];
+const clock = new THREE.Clock();
 //textures
 let matcap1 = textureLoader.load('textures/Matcap_07.png');
 let matcap2 = textureLoader.load('textures/Matcap_05.png');
 let rocknorm = textureLoader.load('textures/rock_main_normal.png');
-let groundnorm = textureLoader.load('textures/ground_normal.png');
+let groundnorm = textureLoader.load('textures/all_normals.png');
 let deernorm = textureLoader.load('textures/Deer_normal_01.png');
 let bgtex = textureLoader.load('textures/bg_tex.png');
+let splash = textureLoader.load('textures/water_01.png')
+let waterfallmat,waterfallmat2
+
 
 
 
@@ -46,22 +56,23 @@ manager.onLoad = function (){
 
 sceneloader.load('mesh/Deer.gltf', function(gltf){
 
-camera = gltf.cameras[0];
+// camera = gltf.cameras[0];
 
-const hornsMaterial = new THREE.MeshPhysicalMaterial({ color: 0xffffff,metalness: 0,roughness: 0,emissive: 0x00c3b5,emissiveIntensity: 2,
-// matcap: matcaptex2,
+
+const hornsMaterial = new THREE.MeshPhysicalMaterial({ color: 0xffffff,emissive: 0x045f5b,emissiveIntensity: 40,
+
 });
 
 //import mesh
 gltf.scene.traverse((child) => {
   if (child.isMesh) {
-    //horns
+
     if (child.name === 'Horns3') {
 
       child.material = hornsMaterial;
       
    
-    } else if (child.name == 'rock_main'|| child.name == 'rock_1'){
+    } else if (child.name == 'rock_main'){
       const rockmain = new THREE.MeshMatcapMaterial({ matcap: matcap1, normalMap: rocknorm,})
       rockmain.normalScale.set(0.2, 0.2)
       child.material = rockmain;
@@ -69,26 +80,73 @@ gltf.scene.traverse((child) => {
         const groundmaterial = new THREE.MeshMatcapMaterial({matcap: matcap1, normalMap: groundnorm,})
         groundmaterial.normalScale.set(0.2, 0.2)
         child.material = groundmaterial;
-    } else if(child.name == 'Water'){ watergeo = child.geometry;
+    } else if(child.name == 'water'){ watergeo = child.geometry;
     } else if(child.name == 'BG'){
-      const bgmaterial = new THREE.MeshBasicMaterial({map: bgtex, 
-        // metalness: 0, roughness: 1
+      const bgmaterial = new THREE.MeshBasicMaterial({map: bgtex,
       });
       child.material = bgmaterial;
+    } else if(child.name == 'waterfall'){
+
+      waterfallmat =  new THREE.ShaderMaterial({
+          uniforms: {
+            uTexture: { value: splash },
+            uTime: { value: 0 },
+            umaxscale: {value: 10.}
+          },
+          vertexShader: vertexShader,
+          fragmentShader: splashshader1,
+          transparent: true,
+         
+          })     
+          child.material = waterfallmat
+    } else if(child.name == 'waterfall2'){
+      waterfallmat2 =  new THREE.ShaderMaterial({
+        uniforms: {
+          time:    {value: 0.1 },
+          resolution: {value: new THREE.Vector3()}
+        },
+        vertexShader: vertexShader,
+        fragmentShader: splashshader2,
+        transparent: true
+        })
+        waterfallmat2.uniforms.resolution.value.x = window.innerWidth;
+        waterfallmat2.uniforms.resolution.value.y = window.innerHeight;
+
+        child.material = waterfallmat2;
+
+    } else if(child.name == 'rocks'){
+
+      const waterrockmat = new THREE.ShaderMaterial({
+      
+      vertexShader: vertexShader,
+      fragmentShader: splashshader2,
+      transparent: true
+      
+    })
+      
+      child.material = waterrockmat;
+     
+      
+      
+    } else if(child.name == 'pos1'){
+    } else if(child.name == 'pos2'){
+    } else if(child.name == 'pos3'){
     }else {
     const deermaterial = new THREE.MeshMatcapMaterial({matcap: matcap2, normalMap: deernorm});
     child.material = deermaterial;
   }
   }})
   mesh = gltf.scene;
+  
 
   //import animations
   const animations = gltf.animations;
+ 
   mixer = new THREE.AnimationMixer(gltf.scene);
 
-  cameraanim[0] = mixer.clipAction(THREE.AnimationUtils.subclip(gltf.animations[1], "page1", 10, 50, 24));
-  cameraanim[1] = mixer.clipAction(THREE.AnimationUtils.subclip(gltf.animations[1], "page2", 80, 120, 24));
-  cameraanim[2] = mixer.clipAction(THREE.AnimationUtils.subclip(gltf.animations[1], "page3", 150, 190, 24));
+  cameraanim[0] = mixer.clipAction(THREE.AnimationUtils.subclip(gltf.animations[0], "page1", 0, 40, 24));
+  cameraanim[1] = mixer.clipAction(THREE.AnimationUtils.subclip(gltf.animations[0], "page2", 70, 110, 24));
+  cameraanim[2] = mixer.clipAction(THREE.AnimationUtils.subclip(gltf.animations[0], "page3", 140, 180, 24));
 
 
     // // Add all animations to the mixer
@@ -97,6 +155,7 @@ gltf.scene.traverse((child) => {
       const action = mixer.clipAction(animations[i]);
       action.play();  
     }
+   
   }
 
 });
@@ -106,15 +165,21 @@ function godswork(){
 
 
 scene = new THREE.Scene();
-// camera = new THREE.PerspectiveCamera(35,window.innerWidth / window.innerHeight,0.1,2000);
-// camera.position.set(0, 3, 20);
+camera = new THREE.PerspectiveCamera(35,window.innerWidth / window.innerHeight,0.1,2000);
+camera.position.set(0, 4, 5);
 camera.aspect = window.innerWidth / window.innerHeight;
 camera.updateProjectionMatrix();
 renderer = new THREE.WebGLRenderer({ precision: "highp", antialias: true, alpha: false });
+scene.background = new THREE.Color( 0x02101f );
 THREE.ColorManagement.enabled = false;
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 window.addEventListener("resize", onWindowResize, false);
+
+scene.fog = new THREE.Fog(0x02101f, 7, 20);
+
+
+controls = new OrbitControls(camera, renderer.domElement)
 
 //PP
 const renderpass = new RenderPass(scene, camera)
@@ -149,19 +214,22 @@ const leftlight = new THREE.PointLight(0xffffff, 2, 100);
 rimlight.position.set(0, 3, -5);
 rightlight.position.set(5, 0, 0);
 leftlight.position.set(-3, 0, 5);
-scene.add(rimlight, rightlight, leftlight);
+scene.add(rimlight, leftlight);
+
+
+
 
 
 scene.add(mesh)
 
 //Water
-const water = new Water( watergeo,{textureWidth: 512,textureHeight: 512,color: 0xfffff,scale: 0.7,flowDirection: new THREE.Vector2(0,1),});
+const water = new Water( watergeo,{textureWidth: 512,textureHeight: 512,color: 0xfffff,scale: 5,flowDirection: new THREE.Vector2(0,-10),});
 water.position.y = 0.01;
 scene.add(water);
 
 //particles
 const particleTexture = new THREE.TextureLoader().load('/textures/particle.png');
-const particleMaterial = new THREE.PointsMaterial({size: 0.2,map: particleTexture,transparent: true, blending: THREE.AdditiveBlending,depthWrite: false, color: 0xffffff,opacity: 0.5});
+const particleMaterial = new THREE.PointsMaterial({size: 0.2, map: particleTexture,transparent: true, blending: THREE.AdditiveBlending,depthWrite: false, color: 0xffffff,opacity: 0.5});
 particleGeometry = new THREE.BufferGeometry();
 const vertices = new Float32Array(1000 * 2);
 for (let i = 0; i < 100; i++) {
@@ -183,6 +251,8 @@ scene.add(particleSystem);
 
 function animate(){
   requestAnimationFrame(animate);
+  waterfallmat.uniforms.uTime.value += clock.getDelta();
+  waterfallmat2.uniforms.time.value += 0.003;
   mixer.update(0.01);
   // controls.update();
   composer.render();
@@ -212,20 +282,21 @@ function playScroll(index) {
   cameraanim[index].reset()
   cameraanim[index].timeScale = 1;
   cameraanim[index].setLoop(THREE.LoopOnce);
-  cameraanim[index].clampWhenFinished = true;
+  // cameraanim[index].clampWhenFinished = true;
   cameraanim[index].play();
+  
 }
 
 function playScrollReverse(index) {
   cameraanim[index].paused = false;
   cameraanim[index].timeScale = -1;
   cameraanim[index].setLoop(THREE.LoopOnce);
-  cameraanim[index].clampWhenFinished = true;
+  // cameraanim[index].clampWhenFinished = true;
   cameraanim[index].play();
 }
 
 
-// let cameraAction;
+let cameraAction;
 window.addEventListener('wheel', ()=>{
   if (event.deltaY > 0 && !animating && startStep !== endStep){
     animating = true
