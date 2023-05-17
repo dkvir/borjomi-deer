@@ -59,7 +59,7 @@ void main()
 	
     vec2 uv = (gl_FragCoord.xy/resolution.x)*2.0-vec2(1.0,resolution.y/resolution.x);
 	
-	vec2 q = 0.5 - vUv;	
+	vec2 q = 0.8 - vUv;	
 
 	
 
@@ -95,13 +95,13 @@ void main()
     
 	
 	vec3 col = vec3(2.6*c1*c1*c1, 2.7*c1*c1*c1*c1, 0.7*c1*c1*c1*c1);
-    vec3 grad = vec3(0.7 - vUv.y)*0.5;
+    vec3 grad = vec3(0.6 - vUv.y)*0.55;
 	
 	col = col.zyx;
 
-	float a = c * (1.-pow(abs(uv.y),2.));
+	float a = c * (1.-pow(abs(uv.y),1.));
 	vec4 waterColor = vec4( mix(vec3(0.),col,a),grad);
-	// vec4 waterColor = vec4(vec3(grad), 1.0);
+		// vec4 waterColor = vec4(vec3(grad), 1.0);
 	
     
     gl_FragColor = waterColor;

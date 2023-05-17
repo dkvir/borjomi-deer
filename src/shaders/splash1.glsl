@@ -33,7 +33,7 @@ vec4 getTexture(float del, vec2 pos, float angle){
     vec4 texColor = texture2D(uTexture, uv);
     vec3 mixColor = vec3(0., 0.500, 0.550);
     vec3 mixedColor = mix(texColor.rgb, mixColor, 0.4);
-	return vec4(mixedColor, 0.3 * alpha * (texColor.a/4.));
+	return vec4(mixedColor, 0.3 * alpha * (texColor.a/2.));
     
 }
 
