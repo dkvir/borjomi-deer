@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "start": "vite preview"
+    "preview": "vite preview"
   },
   "devDependencies": {
     "@rollup/plugin-alias": "^4.0.3",
@@ -19,6 +19,7 @@
     "vite-plugin-glsl": "^1.1.2"
   },
   "dependencies": {
+    "@nodetoy/three-nodetoy": "^0.1.35",
     "postprocessing": "^6.31.0",
     "vite-plugin-html": "^3.2.0"
   }
