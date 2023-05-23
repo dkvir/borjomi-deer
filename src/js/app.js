@@ -7,10 +7,12 @@ EffectPass, RenderPass, ChromaticAberrationEffect, GodRaysEffect } from 'postpro
 import {Water} from 'three/examples/jsm/objects/Water2.js';
 import {NodeToyMaterial} from '@nodetoy/three-nodetoy';
 import {data} from './Forestshader'
+
 import vertexShader from '../shaders/vertex.glsl'
 import splashshader1 from '../shaders/splash1.glsl'
 import splashshader2 from '../shaders/splash2.glsl'
 import geizerfrag from '../shaders/splashgeizer.glsl'
+
 
 let camerapositions = [
 {
@@ -72,10 +74,9 @@ let sceneloader = new GLTFLoader(manager);
 let textureLoader = new THREE.TextureLoader();
 const clock = new THREE.Clock();
 //textures
-let matcap1 = textureLoader.load('textures/Matcap_07.png');
-let matcap2 = textureLoader.load('textures/Matcap_05.jpg');
-let matcapeye = textureLoader.load('textures/matcapeye.jpg');
-let rocknorm = textureLoader.load('textures/rock_main_normal.png');
+let matcap1 = textureLoader.load('textures/matcap1.png');
+let deertexture = textureLoader.load('textures/deertexture.png');
+let matcapeye = textureLoader.load('textures/matcapeye.png');
 let groundnorm = textureLoader.load('textures/all_normals.jpg');
 let groundmap = textureLoader.load('textures/all_map.jpg');
 let deernorm = textureLoader.load('textures/Deer_normal.jpg');
@@ -195,7 +196,7 @@ gltf.scene.traverse((child) => {
         matcap: matcapeye
       })
     }else {
-    const deermaterial = new THREE.MeshMatcapMaterial({matcap: matcap2, normalMap: deernorm});
+    const deermaterial = new THREE.MeshMatcapMaterial({matcap: deertexture, normalMap: deernorm});
     child.material = deermaterial;
   }
   }})
@@ -295,8 +296,6 @@ function animate(){
   waterfallmat.uniforms.uTime.value += clock.getDelta();
   geizermat.uniforms.uTime.value += 0.02;
   waterfallmat2.uniforms.time.value += 0.003;
-  // geizermat.uniforms.time.value += 0.003;
-  // geizermat2.uniforms.iTime.value += 0.003;
   mixer.update(0.01);
   NodeToyMaterial.tick();
   
@@ -370,3 +369,5 @@ function changeCameraDown(position, rotation){
     },
   })   
 }
+
+
