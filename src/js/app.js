@@ -1,59 +1,52 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { gsap } from 'gsap';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { CopyShader } from 'three/examples/jsm/shaders/CopyShader.js';
-import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
 import { BloomEffect, SMAAEffect, EffectComposer, VignetteEffect,
-EffectPass, RenderPass, ChromaticAberrationEffect, GodRaysEffect, BlendFunction } from 'postprocessing';
+EffectPass, RenderPass, ChromaticAberrationEffect, GodRaysEffect } from 'postprocessing';
 import {Water} from 'three/examples/jsm/objects/Water2.js';
 import {NodeToyMaterial} from '@nodetoy/three-nodetoy';
 import {data} from './Forestshader'
-
 import vertexShader from '../shaders/vertex.glsl'
 import splashshader1 from '../shaders/splash1.glsl'
 import splashshader2 from '../shaders/splash2.glsl'
-
-
+import geizerfrag from '../shaders/splashgeizer.glsl'
 
 let camerapositions = [
 {
   positions:{
-    x: 6.3,
-    y: 1.3,
-    z: 5
+    x: 4.1,
+    y: 1.7,
+    z: 9.6
+  },
+  rotations: {
+    x: 0,
+    y: 0.42,
+    z: 0 
+  }
+},
+{
+  positions:{
+    x: 1.5,
+    y: 3.2,
+    z: 3.8
+  },
+  rotations: {
+    x: -0.3,
+    y: 0.66,
+    z: 0.19
+  }
+},
+{
+  positions:{
+    x: -4.9,
+    y: 2,
+    z: 9.1
   },
   rotations: {
     x: -0.06,
-    y: 0.91,
-    z: 0.05 
-  }
-},
-{
-  positions:{
-    x: 1.8,
-    y: 2.8,
-    z: 2.8
-  },
-  rotations: {
-    x: -0.57,
-    y: 0.75,
-    z: 0.42
-  }
-},
-{
-  positions:{
-    x: -3.5,
-    y: 1.2,
-    z: 6.7
-  },
-  rotations: {
-    x: 0.03,
     y: -0.65,
-    z: 0.02
+    z: -0.06
   }
 },
 {
@@ -80,13 +73,14 @@ let textureLoader = new THREE.TextureLoader();
 const clock = new THREE.Clock();
 //textures
 let matcap1 = textureLoader.load('textures/Matcap_07.png');
-let matcap2 = textureLoader.load('textures/Matcap_05.png');
+let matcap2 = textureLoader.load('textures/Matcap_05.jpg');
+let matcapeye = textureLoader.load('textures/matcapeye.jpg');
 let rocknorm = textureLoader.load('textures/rock_main_normal.png');
 let groundnorm = textureLoader.load('textures/all_normals.jpg');
 let groundmap = textureLoader.load('textures/all_map.jpg');
-let deernorm = textureLoader.load('textures/Deer_normal_01.png');
+let deernorm = textureLoader.load('textures/Deer_normal.jpg');
 let splash = textureLoader.load('textures/water_01.png');
-let waterfallmat,waterfallmat2;
+let waterfallmat,waterfallmat2,geizermat,geizergeo,lightsource;
 
 
 //loaders
@@ -171,7 +165,35 @@ gltf.scene.traverse((child) => {
       })
     
       child.material = bgmaterial;  
+      bgmaterial.depthWrite = false;
+      bgmaterial.side = THREE.DoubleSide;
+     
+    } else if(child.name == 'rays'){
+    lightsource = child
+    const lightmaterial = new THREE.MeshBasicMaterial({color: 0x1D5461 });
+    lightsource.material = lightmaterial;
     
+    }else if(child.name == 'geizer2'){
+      geizermat =  new THREE.ShaderMaterial({
+        uniforms: {
+          uTexture: { value: splash },
+          uTime: { value: 0 },
+          umaxscale: {value: 7}
+        },
+        vertexShader: vertexShader,
+        fragmentShader: geizerfrag,
+        transparent: true,
+       
+        })  
+      
+        child.material = geizermat;
+    }else if(child.name == 'geizer3'){
+        geizergeo = child.geometry
+
+    }else if(child.name == 'eye3'){
+      child.material = new THREE.MeshMatcapMaterial({
+        matcap: matcapeye
+      })
     }else {
     const deermaterial = new THREE.MeshMatcapMaterial({matcap: matcap2, normalMap: deernorm});
     child.material = deermaterial;
@@ -207,13 +229,8 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 window.addEventListener("resize", onWindowResize, false);
 
-scene.fog = new THREE.Fog(0x122626, 6, 20);
+scene.fog = new THREE.Fog(0x122626, 6, 17);
 
-const lighttest = new THREE.IcosahedronGeometry(1 ,1);
-const lightmaterial = new THREE.MeshBasicMaterial();
-const lightsource = new THREE.Mesh(lighttest, lightmaterial);
-lightsource.position.set(0,5,-10)
-scene.add(lightsource);
 
 // controls = new OrbitControls(camera, renderer.domElement)
 
@@ -224,11 +241,11 @@ const renderTarget = new THREE.WebGLRenderTarget( window.innerWidth, window.inne
 composer = new EffectComposer(renderer, renderTarget);
 composer.setSize(window.innerWidth, window.innerHeight);
 composer.addPass(renderpass)
-composer.addPass(new EffectPass(camera, new BloomEffect({intensity: 1, radius: 1.5})));
+composer.addPass(new EffectPass(camera, new BloomEffect({intensity: 1.3, radius: 1.5})));
 composer.addPass(new EffectPass(camera, new SMAAEffect()));
-// composer.addPass(new EffectPass(camera, new GodRaysEffect(camera, lightsource,{decay: 0.9, weight: 1} )));
+composer.addPass(new EffectPass(camera, new GodRaysEffect(camera, lightsource,{decay: 0.9, weight: 0.3} )));
 composer.addPass(new EffectPass(camera, new ChromaticAberrationEffect({offset: new THREE.Vector2(0.0005, 0.0005)})));
-composer.addPass(new EffectPass(camera, new VignetteEffect({darkness: 0.8, offset: 0.2})));
+composer.addPass(new EffectPass(camera, new VignetteEffect({darkness: 0.6, offset: 0.3,})));
 
 
 
@@ -236,6 +253,7 @@ composer.addPass(new EffectPass(camera, new VignetteEffect({darkness: 0.8, offse
 
 //Lights
 const light = new THREE.PointLight(0xffffff, 1);
+light.position.set(0,5,0);
 scene.add(light);
 
 
@@ -246,6 +264,9 @@ scene.add(mesh);
 const water = new Water( watergeo,{textureWidth: 128,textureHeight: 128,color: 0xfffff,scale: 5,flowDirection: new THREE.Vector2(0,-10),});
 water.position.y = 0.01;
 scene.add(water);
+
+const geizer = new Water(geizergeo,{textureWidth: 128,textureHeight: 128,color: 0xfffff,scale: 0.2,flowDirection: new THREE.Vector2(0,7), transparent: true});
+scene.add(geizer);
 
 //particles
 const particleTexture = new THREE.TextureLoader().load('/textures/particle.png');
@@ -272,7 +293,10 @@ scene.add(particleSystem);
 function animate(){
   requestAnimationFrame(animate);
   waterfallmat.uniforms.uTime.value += clock.getDelta();
+  geizermat.uniforms.uTime.value += 0.02;
   waterfallmat2.uniforms.time.value += 0.003;
+  // geizermat.uniforms.time.value += 0.003;
+  // geizermat2.uniforms.iTime.value += 0.003;
   mixer.update(0.01);
   NodeToyMaterial.tick();
   
@@ -339,6 +363,7 @@ function changeCameraDown(position, rotation){
     z: rotation.z,
     duration: 1,
     onComplete: ()=>{
+      // console.log('enter');
       setTimeout(() => {
         animating = false;
       }, 1200);
