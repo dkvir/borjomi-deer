@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { gsap } from 'gsap';
 import { BloomEffect, SMAAEffect, EffectComposer, VignetteEffect,
-EffectPass, RenderPass, ChromaticAberrationEffect, GodRaysEffect } from 'postprocessing';
+EffectPass, RenderPass, ChromaticAberrationEffect, GodRaysEffect, DepthOfFieldEffect } from 'postprocessing';
 import {Water} from 'three/examples/jsm/objects/Water2.js';
 import {NodeToyMaterial} from '@nodetoy/three-nodetoy';
 import {data} from './Forestshader'
@@ -14,12 +14,13 @@ import splashshader2 from '../shaders/splash2.glsl'
 import geizerfrag from '../shaders/splashgeizer.glsl'
 
 
+
 let camerapositions = [
 {
   positions:{
-    x: 4.1,
+    x: 3.5,
     y: 1.7,
-    z: 9.6
+    z: 8
   },
   rotations: {
     x: 0,
@@ -35,7 +36,7 @@ let camerapositions = [
   },
   rotations: {
     x: -0.3,
-    y: 0.66,
+    y: window.innerWidth < window.innerHeight ? 0.50 : 0.66,
     z: 0.19
   }
 },
@@ -47,7 +48,7 @@ let camerapositions = [
   },
   rotations: {
     x: -0.06,
-    y: -0.65,
+    y: window.innerWidth < window.innerHeight ? -0.56 : -0.65,
     z: -0.06
   }
 },
@@ -66,7 +67,8 @@ let camerapositions = [
 ];
 
 
-
+let mouseX = 0;
+let mouseY = 0;
 //variables
 let scene,camera,renderer,composer,controls,mixer,watergeo,mesh,particleGeometry, bgmaterial;
 let manager = new THREE.LoadingManager;
@@ -78,10 +80,13 @@ let matcap1 = textureLoader.load('textures/matcap1.png');
 let deertexture = textureLoader.load('textures/deertexture.png');
 let matcapeye = textureLoader.load('textures/matcapeye.png');
 let groundnorm = textureLoader.load('textures/all_normals.jpg');
-let groundmap = textureLoader.load('textures/all_map.jpg');
-let deernorm = textureLoader.load('textures/Deer_normal.jpg');
+let groundmap = textureLoader.load('textures/all_maps.jpg');
+let deernorm = textureLoader.load('textures/Deernormal.jpg');
 let splash = textureLoader.load('textures/water_01.png');
 let waterfallmat,waterfallmat2,geizermat,geizergeo,lightsource;
+const audio = new Audio('/sounds/forest.mp3');
+audio.loop = true;
+
 
 
 //loaders
@@ -89,11 +94,10 @@ let waterfallmat,waterfallmat2,geizermat,geizergeo,lightsource;
 manager.onLoad = function (){
   godswork();
   animate();
-  
 };
 
 
-sceneloader.load('mesh/Deer.gltf', function(gltf){
+sceneloader.load('mesh/Deer.glb', function(gltf){
 
 const hornsMaterial = new THREE.MeshStandardMaterial({ color: 0x00c3b5, emissive: 0xffffff, emissiveIntensity: 1});
 
@@ -113,7 +117,7 @@ gltf.scene.traverse((child) => {
       child.material = rockmain;
     } else if(child.name == 'ground'){
         const groundmaterial = new THREE.MeshMatcapMaterial({matcap: matcap1, map: groundmap,
-          normalMap: groundnorm,
+          normalMap: groundnorm, side: THREE.DoubleSide
         })
         groundmaterial.normalScale.set(0.2, 0.2)
         child.material = groundmaterial;
@@ -223,17 +227,23 @@ camera.position.set(camerapositions[0].positions.x, camerapositions[0].positions
 camera.rotation.set(camerapositions[0].rotations.x,camerapositions[0].rotations.y,camerapositions[0].rotations.z)
 camera.aspect = window.innerWidth / window.innerHeight;
 camera.updateProjectionMatrix();
-renderer = new THREE.WebGLRenderer({  antialias: true, alpha: false });
+renderer = new THREE.WebGLRenderer({  powerPreference: "high-performance",antialias: false,stencil: false,depth: true });
+renderer.logarithmicDepthBuffer = false;
 scene.background = new THREE.Color( 0x122626 );
-THREE.ColorManagement.enabled = true;
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 window.addEventListener("resize", onWindowResize, false);
+document.addEventListener('mousemove', handleMouseMove, false);
 
-scene.fog = new THREE.Fog(0x122626, 6, 17);
 
 
-// controls = new OrbitControls(camera, renderer.domElement)
+
+scene.fog = new THREE.Fog(0x122626, 8, 19);
+
+
+controls = new OrbitControls(camera, renderer.domElement)
+controls.enabled = false
+
 
 //PP
 const renderpass = new RenderPass(scene, camera);
@@ -241,23 +251,19 @@ const parameters = {minFilter: THREE.LinearFilter,magFilter: THREE.LinearFilter,
 const renderTarget = new THREE.WebGLRenderTarget( window.innerWidth, window.innerHeight, parameters );
 composer = new EffectComposer(renderer, renderTarget);
 composer.setSize(window.innerWidth, window.innerHeight);
-composer.addPass(renderpass)
+composer.addPass(renderpass);
+const dof = new DepthOfFieldEffect(camera, {focusDistance: 0, focusRange: 0.03, bokehScale: 4, height: 480});
+composer.addPass(new EffectPass(camera, dof));
 composer.addPass(new EffectPass(camera, new BloomEffect({intensity: 1.3, radius: 1.5})));
-composer.addPass(new EffectPass(camera, new SMAAEffect()));
 composer.addPass(new EffectPass(camera, new GodRaysEffect(camera, lightsource,{decay: 0.9, weight: 0.3} )));
-composer.addPass(new EffectPass(camera, new ChromaticAberrationEffect({offset: new THREE.Vector2(0.0005, 0.0005)})));
-composer.addPass(new EffectPass(camera, new VignetteEffect({darkness: 0.6, offset: 0.3,})));
+composer.addPass(new EffectPass(camera, new SMAAEffect()));
+composer.addPass(new EffectPass(camera, new ChromaticAberrationEffect({offset: new THREE.Vector2(0.0009, 0.0009)})));
+composer.addPass(new EffectPass(camera, new VignetteEffect({darkness: 0.8, offset: 0.3,})));
 
 
-
-
-
-//Lights
-const light = new THREE.PointLight(0xffffff, 1);
-light.position.set(0,5,0);
+//Light
+const light = new THREE.AmbientLight(0xffffff, 0.1);
 scene.add(light);
-
-
 
 scene.add(mesh);
 
@@ -290,51 +296,51 @@ scene.add(particleSystem);
 
 };
 
-
-function animate(){
-  requestAnimationFrame(animate);
-  waterfallmat.uniforms.uTime.value += clock.getDelta();
-  geizermat.uniforms.uTime.value += 0.02;
-  waterfallmat2.uniforms.time.value += 0.003;
-  mixer.update(0.01);
-  NodeToyMaterial.tick();
-  
-  composer.render();
-
-
-const positions = particleGeometry.attributes.position.array;
-for (let i = 0; i < positions.length; i += 4) {
-    positions[i] += (Math.random() - 1.5) * 0.2; // Randomly move the x position
-    positions[i + 1] += (Math.random() - 1.5) * 0.5; // Randomly move the y position
-    positions[i + 2] += (Math.random() - 0.5) * 0.2; // Randomly move the z position
-}
-particleGeometry.attributes.position.needsUpdate = true;
-
-
-}
-
-
-function onWindowResize() {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-};
-
-
 let startStep = 1;
 let endStep = 0;
 let animating = false;
+let startY;
 
 
 document.body.addEventListener('wheel', ()=>{
+  if(controls.enabled) return false
+  
   if (event.deltaY > 0 && !animating && startStep !== endStep){
     animating = true
-
     changeCameraDown(camerapositions[endStep + 1].positions, camerapositions[endStep + 1].rotations)
     endStep = startStep;
     if(startStep + 1 < camerapositions.length) startStep +=1
 
   }  else if (event.deltaY < 0 && !animating && endStep) {
+    animating = true
+    if(startStep == endStep){
+      endStep -= 1
+    } else {
+      startStep -= 1
+      endStep -= 1
+    }
+
+    changeCameraDown(camerapositions[endStep].positions, camerapositions[endStep].rotations)
+
+  }
+})
+
+
+document.body.addEventListener('touchstart',(e)=>{
+  startY = e.touches[0].clientY;
+} );
+
+
+document.body.addEventListener('touchmove', ()=>{
+  if(controls.enabled) return false
+
+  if (event.touches[0].clientY < startY && !animating && startStep !== endStep){
+    animating = true
+    changeCameraDown(camerapositions[endStep + 1].positions, camerapositions[endStep + 1].rotations)
+    endStep = startStep;
+    if(startStep + 1 < camerapositions.length) startStep +=1
+
+  }  else if (event.touches[0].clientY > startY && !animating && endStep) {
     animating = true
     if(startStep == endStep){
       endStep -= 1
@@ -362,7 +368,7 @@ function changeCameraDown(position, rotation){
     z: rotation.z,
     duration: 1,
     onComplete: ()=>{
-      // console.log('enter');
+    
       setTimeout(() => {
         animating = false;
       }, 1200);
@@ -371,3 +377,63 @@ function changeCameraDown(position, rotation){
 }
 
 
+document.body.addEventListener('click', ()=>{
+  if(audio.paused){
+  audio.play();
+  };
+})
+
+function handleMouseMove(event) {
+ 
+
+  var deltaX = event.clientX - mouseX;
+  var deltaY = event.clientY - mouseY;
+
+
+   camera.rotation.y -= deltaX/100002;
+   camera.rotation.x -= deltaY/100002;
+  
+  mouseX = event.clientX;
+  mouseY = event.clientY;
+}
+
+function animate(){
+
+  const deltaTime = clock.getDelta();
+
+ 
+   
+  
+    waterfallmat.uniforms.uTime.value += deltaTime;
+    geizermat.uniforms.uTime.value += deltaTime/2;
+    waterfallmat2.uniforms.time.value += deltaTime/5;
+    mixer.update(deltaTime);
+    NodeToyMaterial.tick();
+
+//particleanimation
+      const positions = particleGeometry.attributes.position.array;
+      for (let i = 0; i < positions.length; i += 4) {
+          positions[i] += (Math.random() - 1.5) * 0.2; // Randomly move the x position
+          positions[i + 1] += (Math.random() - 1.5) * 0.5; // Randomly move the y position
+          positions[i + 2] += (Math.random() - 0.5) * 0.2; // Randomly move the z position
+      }   
+    particleGeometry.attributes.position.needsUpdate = true;  
+
+  
+    composer.render();
+    
+  
+  
+  requestAnimationFrame(animate);
+
+  
+
+
+}
+
+
+function onWindowResize() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+};
