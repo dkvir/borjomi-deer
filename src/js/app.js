@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { gsap } from 'gsap';
 import { BloomEffect, SMAAEffect, EffectComposer, VignetteEffect,
 EffectPass, RenderPass, ChromaticAberrationEffect, GodRaysEffect, DepthOfFieldEffect } from 'postprocessing';
@@ -239,10 +238,6 @@ document.addEventListener('mousemove', handleMouseMove, false);
 
 
 scene.fog = new THREE.Fog(0x122626, 8, 19);
-
-
-controls = new OrbitControls(camera, renderer.domElement)
-controls.enabled = false
 
 
 //PP
