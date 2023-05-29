@@ -298,7 +298,6 @@ let startY;
 
 
 document.body.addEventListener('wheel', ()=>{
-  if(controls.enabled) return false
   
   if (event.deltaY > 0 && !animating && startStep !== endStep){
     animating = true
@@ -327,7 +326,6 @@ document.body.addEventListener('touchstart',(e)=>{
 
 
 document.body.addEventListener('touchmove', ()=>{
-  if(controls.enabled) return false
 
   if (event.touches[0].clientY < startY && !animating && startStep !== endStep){
     animating = true
