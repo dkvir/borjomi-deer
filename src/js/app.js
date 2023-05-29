@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { gsap } from 'gsap';
 import { BloomEffect, SMAAEffect, EffectComposer, VignetteEffect,
-EffectPass, RenderPass, ChromaticAberrationEffect, GodRaysEffect, DepthOfFieldEffect } from 'postprocessing';
+EffectPass, RenderPass, ChromaticAberrationEffect, GodRaysEffect, DepthOfFieldEffect, BrightnessContrastEffect, HueSaturationEffect } from 'postprocessing';
 import {Water} from 'three/examples/jsm/objects/Water2.js';
 import {NodeToyMaterial} from '@nodetoy/three-nodetoy';
 import {data} from './Forestshader'
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader';
 
 import vertexShader from '../shaders/vertex.glsl'
 import splashshader1 from '../shaders/splash1.glsl'
@@ -69,15 +70,14 @@ let camerapositions = [
 let mouseX = 0;
 let mouseY = 0;
 //variables
-let scene,camera,renderer,composer,controls,mixer,watergeo,mesh,particleGeometry, bgmaterial;
+let scene,camera,renderer,composer,mixer,watergeo,mesh,particleGeometry, bgmaterial;
 let manager = new THREE.LoadingManager;
 let sceneloader = new GLTFLoader(manager);
 let textureLoader = new THREE.TextureLoader();
 const clock = new THREE.Clock();
 //textures
 let matcap1 = textureLoader.load('textures/matcap1.png');
-let deertexture = textureLoader.load('textures/deertexture.png');
-let matcapeye = textureLoader.load('textures/matcapeye.png');
+let deertexture = textureLoader.load('textures/deertexture2.jpg');
 let groundnorm = textureLoader.load('textures/all_normals.jpg');
 let groundmap = textureLoader.load('textures/all_maps.jpg');
 let deernorm = textureLoader.load('textures/Deernormal.jpg');
@@ -196,7 +196,7 @@ gltf.scene.traverse((child) => {
 
     }else if(child.name == 'eye3'){
       child.material = new THREE.MeshMatcapMaterial({
-        matcap: matcapeye
+        matcap: matcap1
       })
     }else {
     const deermaterial = new THREE.MeshMatcapMaterial({matcap: deertexture, normalMap: deernorm});
@@ -240,6 +240,7 @@ document.addEventListener('mousemove', handleMouseMove, false);
 scene.fog = new THREE.Fog(0x122626, 8, 19);
 
 
+
 //PP
 const renderpass = new RenderPass(scene, camera);
 const parameters = {minFilter: THREE.LinearFilter,magFilter: THREE.LinearFilter,format: THREE.RGBAFormat,type: THREE.FloatType};
@@ -251,6 +252,8 @@ const dof = new DepthOfFieldEffect(camera, {focusDistance: 0, focusRange: 0.03, 
 composer.addPass(new EffectPass(camera, dof));
 composer.addPass(new EffectPass(camera, new BloomEffect({intensity: 1.3, radius: 1.5})));
 composer.addPass(new EffectPass(camera, new GodRaysEffect(camera, lightsource,{decay: 0.9, weight: 0.3} )));
+composer.addPass(new EffectPass(camera, new BrightnessContrastEffect({ brightness: 0.05, contrast: 0.1 })));
+composer.addPass(new EffectPass(camera, new HueSaturationEffect({saturation: 0.2 })));
 composer.addPass(new EffectPass(camera, new SMAAEffect()));
 composer.addPass(new EffectPass(camera, new ChromaticAberrationEffect({offset: new THREE.Vector2(0.0009, 0.0009)})));
 composer.addPass(new EffectPass(camera, new VignetteEffect({darkness: 0.8, offset: 0.3,})));
