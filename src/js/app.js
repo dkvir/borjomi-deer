@@ -372,11 +372,21 @@ function changeCameraDown(position, rotation){
   })   
 }
 
+const musicDiv = document.querySelector('.music');
+const musicToggler = document.querySelector('.music-toggle');
+let playSound = false;
 
-document.body.addEventListener('click', ()=>{
-  if(audio.paused){
-  audio.play();
-  };
+
+musicDiv.addEventListener('click', ()=>{
+  playSound = !playSound;
+
+  if(playSound){
+      musicToggler.classList.remove('music-stopped')
+      audio.play();
+  } else{
+      musicToggler.classList.add('music-stopped')
+      audio.pause();
+  }
 })
 
 function handleMouseMove(event) {
