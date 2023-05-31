@@ -22,17 +22,10 @@ html {
   bottom: 30px;
   right: 2.5vw;
   @include size(50px);
-  border: 1px solid var(--color-white);
   background-color: var(--music-hover-color, var(--color-transparent));
   @include default-transitions(background-color);
   border-radius: 50%;
   cursor: pointer;
-
-  &:hover{
-    --music-hover-color: var(--color-white);
-    --bars-hover-bg: var(--color-black);
-  }
-  
   .music-toggle {
     cursor: pointer;
     float: right; }
@@ -52,7 +45,7 @@ html {
     bottom: 0;
     display: block;
     float: left;
-    width: 4px;
+    width: 3px;
     background-color: var(--bars-hover-bg,var(--color-white));
     border-radius: 1px 1px 0px 0px;
     transition: height 0.4s linear; 
