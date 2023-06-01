@@ -6,7 +6,6 @@ EffectPass, RenderPass, ChromaticAberrationEffect, GodRaysEffect, DepthOfFieldEf
 import {Water} from 'three/examples/jsm/objects/Water2.js';
 import {NodeToyMaterial} from '@nodetoy/three-nodetoy';
 import {data} from './Forestshader'
-import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader';
 
 import vertexShader from '../shaders/vertex.glsl'
 import splashshader1 from '../shaders/splash1.glsl'
@@ -170,6 +169,7 @@ gltf.scene.traverse((child) => {
     
       child.material = bgmaterial;  
       bgmaterial.depthWrite = false;
+      bgmaterial.transparent = false;
       bgmaterial.side = THREE.DoubleSide;
      
     } else if(child.name == 'rays'){
