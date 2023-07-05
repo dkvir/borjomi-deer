@@ -8,7 +8,7 @@ export const data = {
     {
       "name": "front",
       "type": "texture",
-      "value": "textures/front.png"
+      "value": "/textures/front.png"
     },
     {
       "name": "frontdistance",
@@ -27,7 +27,7 @@ export const data = {
     {
       "name": "mid",
       "type": "texture",
-      "value": "textures/mid.jpg"
+      "value": "/textures/mid.jpg"
     },
     {
       "name": "middistance",

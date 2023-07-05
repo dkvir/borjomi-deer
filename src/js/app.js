@@ -75,12 +75,12 @@ let sceneloader = new GLTFLoader(manager);
 let textureLoader = new THREE.TextureLoader();
 const clock = new THREE.Clock();
 //textures
-let matcap1 = textureLoader.load('textures/matcap1.png');
-let deertexture = textureLoader.load('textures/deertexture2.jpg');
-let groundnorm = textureLoader.load('textures/all_normals.jpg');
-let groundmap = textureLoader.load('textures/all_maps.jpg');
-let deernorm = textureLoader.load('textures/Deernormal.jpg');
-let splash = textureLoader.load('textures/water_01.png');
+let matcap1 = textureLoader.load('/textures/matcap1.png');
+let deertexture = textureLoader.load('/textures/deertexture2.jpg');
+let groundnorm = textureLoader.load('/textures/all_normals.jpg');
+let groundmap = textureLoader.load('/textures/all_maps.jpg');
+let deernorm = textureLoader.load('/textures/Deernormal.jpg');
+let splash = textureLoader.load('/textures/water_01.png');
 let waterfallmat,waterfallmat2,geizermat,geizergeo,lightsource;
 const audio = new Audio('/sounds/forest.mp3');
 audio.loop = true;
