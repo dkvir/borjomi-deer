@@ -14,7 +14,7 @@ import {
     BrightnessContrastEffect,
     HueSaturationEffect,
 } from "postprocessing";
-import { Water } from "three/examples/jsm/objects/Water2.js";
+import { Water } from "./Water2";
 import { NodeToyMaterial } from "@nodetoy/three-nodetoy";
 import { data } from "./Forestshader";
 
