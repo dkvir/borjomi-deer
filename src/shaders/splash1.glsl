@@ -1,5 +1,6 @@
 
 uniform sampler2D uTexture;
+uniform sampler2D uTexture2;
 uniform float uTime;
 uniform float umaxscale;
 

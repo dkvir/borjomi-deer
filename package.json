@@ -20,6 +20,9 @@
   },
   "dependencies": {
     "@nodetoy/three-nodetoy": "^0.1.35",
+    "babylonjs": "^6.27.1",
+    "babylonjs-materials": "^6.27.1",
+    "dat.gui": "^0.7.9",
     "postprocessing": "^6.31.0",
     "vite-plugin-html": "^3.2.0"
   }
